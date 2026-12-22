@@ -1,0 +1,7 @@
+# data is downloaded by the code (src/preprocessing.py), not stored in the repo
+data/raw/
+data/processed/
+models/
+__pycache__/
+.ipynb_checkpoints/
+*.pyc

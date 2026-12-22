@@ -1,0 +1,12 @@
+# Record the exact versions from the last cell of each notebook before submitting.
+pandas>=2.0
+numpy>=1.24
+matplotlib>=3.7
+nltk>=3.8
+arabic-reshaper>=3.0
+python-bidi>=0.4
+scikit-learn>=1.3
+torch>=2.1
+transformers>=4.40
+sentencepiece>=0.1.99
+sacremoses>=0.1
