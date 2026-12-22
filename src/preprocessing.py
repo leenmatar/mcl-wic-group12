@@ -94,6 +94,15 @@ def _find(raw_dir, filename):
 
 # ---------------------------------------------------------------- loading
 
+def _parse_ranges(value):
+    """The English-Arabic test file gives positions as 'ranges' ("116-122"),
+    not start/end. A range list such as "68-75,80-85" is read as one span
+    from the first start to the last end."""
+    spans = [tuple(int(x) for x in part.split("-"))
+             for part in re.split(r"[,;\s]+", str(value)) if "-" in part]
+    return min(a for a, _ in spans), max(b for _, b in spans)
+
+
 def load_split(split, pair, raw_dir=RAW_DIR):
     """One official file + its gold labels -> DataFrame (label: 1 = True, 0 = False)."""
     name = f"{split}.{pair}"
@@ -102,6 +111,11 @@ def load_split(split, pair, raw_dir=RAW_DIR):
     with open(_find(raw_dir, name + ".gold"), encoding="utf-8") as f:
         gold = {g["id"]: g["tag"] for g in json.load(f)}
     df = pd.DataFrame(data)
+    for k in ("1", "2"):
+        if f"start{k}" not in df.columns and f"ranges{k}" in df.columns:
+            spans = df[f"ranges{k}"].map(_parse_ranges)
+            df[f"start{k}"] = [a for a, _ in spans]
+            df[f"end{k}"] = [b for _, b in spans]
     for col in ["start1", "end1", "start2", "end2"]:
         df[col] = df[col].astype(int)
     df["label"] = df["id"].map(gold).map({"T": 1, "F": 0})
@@ -128,7 +142,10 @@ def is_arabic(text):
 
 
 def normalize_arabic(text):
-    """Unify alef forms, remove tatweel and diacritics."""
+    """Unify alef forms, remove tatweel and diacritics.
+    NFKC first turns presentation forms (for example the joined lam-alef ﻻ,
+    which appears in the test files) back into normal letters."""
+    text = unicodedata.normalize("NFKC", text)
     text = ALEF_FORMS.sub("\u0627", text)
     text = text.replace(TATWEEL, "")
     return DIACRITICS.sub("", text)
